@@ -170,13 +170,18 @@ function renderToday() {
       <button class="button" type="button" id="start-daily">開始今日練習</button>
     </div>
     ${state.assessment ? "" : `<p class="muted assessment-note">第一次來？<button class="text-button" type="button" id="try-assessment">先做程度測驗</button>，讓每日內容從適合的難度開始。</p>`}`;
-  activity.querySelector("#start-daily").addEventListener("click", () => {
+  activity.querySelector("#start-daily").addEventListener("click", startDailyPractice);
+  activity.querySelector("#try-assessment")?.addEventListener("click", () => showView("assessment"));
+}
+
+function startDailyPractice() {
+  const plan = todayPlan();
+  if (plan.phase === "ready") {
     plan.phase = "cards";
     saveDaily(plan);
-    renderToday();
-    focusActivity();
-  });
-  activity.querySelector("#try-assessment")?.addEventListener("click", () => showView("assessment"));
+  }
+  showView("today", false);
+  focusActivity();
 }
 
 function updateReviewLink() {
@@ -317,11 +322,13 @@ function renderAssessment() {
     <h2>起始程度：${levelLabels[result.level]}</h2>
     ${resultMarkup(result)}
     <div class="actions">
-      <button class="button primary" id="assessment-start" type="button">重新測驗</button>
+      <button class="button primary" id="assessment-daily" type="button">開始今日練習</button>
+      <button class="button" id="assessment-start" type="button">重新測驗</button>
     </div>` : `
     <h2>開始前，看看你已經會什麼</h2>
     <p class="muted">單字辨識、片語填空、基礎文法各 10 題。答完即可查看各類題型的正確率。</p>
     <button class="button primary" id="assessment-start" type="button">開始 30 題測驗</button>`;
+  activity.querySelector("#assessment-daily")?.addEventListener("click", startDailyPractice);
   activity.querySelector("#assessment-start").addEventListener("click", () => {
     startQuiz("起始程度測驗", assessmentQuestions(), (answers) => {
       const result = summarize(answers);
