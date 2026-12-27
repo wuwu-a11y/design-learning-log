@@ -5,8 +5,9 @@ const dailySteps = [
   { id: "cards", title: "單字卡" },
   { id: "fill", title: "句子填空" },
   { id: "translation", title: "中翻英" },
+  { id: "grammar", title: "文法練習" },
 ];
-const practiceLabels = { ...questionLabels, fill: "句子填空", translation: "中翻英" };
+const practiceLabels = { ...questionLabels, fill: "句子填空", translation: "中翻英", grammar: "文法練習" };
 
 function localDate(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -36,9 +37,10 @@ function todayPlan() {
   const date = localDate();
   if (state.daily?.date === date) return state.daily;
   const level = practiceLevel();
+  const completedDays = Object.keys(state.days ?? {}).length;
   return {
     date, level, ids: selectDailyCards(level).map((card) => card.id),
-    phase: "ready", cardIndex: 0, viewed: [], attempts: {},
+    phase: "ready", cardIndex: 0, viewed: [], attempts: {}, grammarSeed: completedDays * 3,
   };
 }
 
@@ -59,6 +61,10 @@ function completeDailyStep(plan) {
 }
 
 function dailyQuestions(plan) {
+  if (plan.phase === "grammar") {
+    const bank = grammarQuestions.filter((question) => question.level === plan.level);
+    return orderOptions(bank, plan.grammarSeed ?? 0).slice(0, 3);
+  }
   const cards = plan.ids.map((id) => cardsById.get(id));
   if (plan.phase === "translation") {
     return ["word", "phrase"].map((kind) => translationQuestion(cards.find((card) => card.kind === kind)));
