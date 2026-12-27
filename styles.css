@@ -127,3 +127,27 @@ nav button:hover, nav button[aria-current="page"] { background: #eaf0e4; color: 
   .panel { padding: 17px; border-radius: 18px; }
   .actions .primary { flex-grow: 1; }
 }
+
+fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }
+legend { display: block; padding: 0; width: 100%; }
+legend .eyebrow { margin-bottom: 6px; }
+.prompt { display: block; font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 690; line-height: 1.4; }
+.question-hint { margin: 8px 0 0; }
+.choices { display: grid; gap: 8px; margin-top: 16px; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.choice:has(input:checked) { background: #edf4ea; border-color: #568064; }
+.choice input { margin: 0; accent-color: var(--forest); }
+.score { margin: 14px 0; font: 500 2.5rem/1.2 Georgia, serif; color: var(--forest); }
+.score small { font: 650 1rem system-ui, sans-serif; }
+.result-list { margin: 0; }
+.result-list > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.result-list dd { margin: 0; white-space: nowrap; }

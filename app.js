@@ -1,11 +1,18 @@
 "use strict";
 
 const activity = document.querySelector("#activity");
+const navigation = document.querySelector("#navigation");
+const pageTitle = document.querySelector("#page-title");
+const views = {
+  today: ["DAILY PRACTICE", "今日練習", "用一點睡前時間，練習在句子裡用對英文。"],
+  assessment: ["PLACEMENT CHECK", "程度測驗", "用 30 題了解你目前的答題表現。"],
+};
 const labels = { word: "單字", phrase: "片語" };
 const sampleCards = [vocabulary[0], vocabulary[75], vocabulary[1], vocabulary[76], vocabulary[2]];
 const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 let cardIndex = 0;
 let cardRevealed = false;
+let quiz;
 
 function renderCards(cards, focus = false) {
   const card = cards[cardIndex];
@@ -71,4 +78,105 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-renderCards(sampleCards);
+function showView(view, focus = true) {
+  if (canSpeak) window.speechSynthesis.cancel();
+  quiz = undefined;
+  const [kicker, title, description] = views[view];
+  document.querySelector("#page-kicker").textContent = kicker;
+  pageTitle.textContent = title;
+  document.querySelector("#page-description").textContent = description;
+  for (const button of navigation.querySelectorAll("[data-view]")) {
+    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  if (view === "today") renderCards(sampleCards);
+  if (view === "assessment") renderAssessment();
+  if (focus) pageTitle.focus();
+}
+
+function renderAssessment() {
+  const result = state.assessment;
+  activity.innerHTML = result ? `
+    <h2>起始程度：${levelLabels[result.level]}</h2>
+    ${resultMarkup(result)}
+    <div class="actions">
+      <button class="button primary" id="assessment-start" type="button">重新測驗</button>
+    </div>` : `
+    <h2>開始前，看看你已經會什麼</h2>
+    <p class="muted">單字辨識、片語填空、基礎文法各 10 題。答完即可查看各類題型的正確率。</p>
+    <button class="button primary" id="assessment-start" type="button">開始 30 題測驗</button>`;
+  activity.querySelector("#assessment-start").addEventListener("click", () => {
+    startQuiz("起始程度測驗", assessmentQuestions(), (answers) => {
+      const result = summarize(answers);
+      result.level = result.correct >= 24 ? 3 : result.correct >= 16 ? 2 : 1;
+      state.assessment = result;
+      saveState();
+      renderAssessment();
+      focusActivity();
+    });
+  });
+}
+
+function focusActivity() {
+  const heading = activity.querySelector("h2");
+  heading.tabIndex = -1;
+  heading.focus();
+}
+
+function resultMarkup({ correct, total, byType }, names = questionLabels) {
+  return `
+    <p class="score">${correct} / ${total} <small>${Math.round(100 * correct / total)}% 正確</small></p>
+    <dl class="result-list">
+      ${Object.entries(byType).map(([type, score]) => `
+        <div><dt>${names[type]}</dt><dd>${score.correct} / ${score.total}（${Math.round(100 * score.correct / score.total)}%）</dd></div>`).join("")}
+    </dl>`;
+}
+
+function startQuiz(title, questions, onComplete) {
+  quiz = { title, questions, onComplete, answers: [] };
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const { title, questions, answers } = quiz;
+  const question = questions[answers.length];
+  activity.innerHTML = `
+    <div class="row activity-header">
+      <h2>${title}</h2>
+      <span class="counter">${answers.length + 1} / ${questions.length}</span>
+    </div>
+    <form id="question-form">
+      <fieldset>
+        <legend tabindex="-1">
+          <span class="eyebrow">${question.label || questionLabels[question.type]}</span>
+          <span class="prompt" lang="en">${question.prompt}</span>
+        </legend>
+        ${question.hint ? `<p class="muted question-hint">${question.hint}</p>` : ""}
+        <div class="choices">${question.options.map((option, index) => `
+          <label class="choice">
+            <input name="answer" type="radio" value="${index}" required>
+            <span lang="${question.type === "meaning" ? "zh-Hant" : "en"}">${option}</span>
+          </label>`).join("")}</div>
+      </fieldset>
+      <div class="actions">
+        <button class="button primary" type="submit">${answers.length + 1 === questions.length ? "交卷" : "下一題"}</button>
+      </div>
+    </form>`;
+  activity.querySelector("legend").focus();
+  activity.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const selection = new FormData(event.currentTarget).get("answer");
+    if (selection === null) return;
+    const isCorrect = question.options[Number(selection)] === question.answer;
+    answers.push({ type: question.type, isCorrect });
+    if (answers.length === questions.length) quiz.onComplete(answers);
+    else renderQuestion();
+  });
+}
+
+navigation.addEventListener("click", (event) => {
+  const view = event.target.closest("[data-view]")?.dataset.view;
+  if (view) showView(view);
+});
+
+showView("today", false);
