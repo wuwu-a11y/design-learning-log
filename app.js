@@ -5,7 +5,7 @@ const navigation = document.querySelector("#navigation");
 const pageTitle = document.querySelector("#page-title");
 const views = {
   today: ["DAILY PRACTICE", "今日練習", "用一點睡前時間，練習在句子裡用對英文。"],
-  review: ["SPACED REVIEW", "錯題複習", "把答錯的內容隔幾天再練一次。"],
+  review: ["SPACED REVIEW", "到期複習", "重做答錯的題目，隔天回想新學的單字與片語。"],
   assessment: ["PLACEMENT CHECK", "程度測驗", "用 30 題了解你目前的答題表現。"],
 };
 const labels = { word: "單字", phrase: "片語" };
@@ -139,7 +139,7 @@ function renderToday() {
       renderToday();
       focusActivity();
     }, { attempt, instant: true, onAnswer: (answer) => {
-      rememberMistake(answer);
+      schedulePracticeReview(answer);
       updateReviewLink();
     }, onUpdate: () => saveDaily(plan) });
     return;
@@ -183,7 +183,7 @@ function updateReviewLink() {
 function renderReview(result) {
   const round = state.reviewSession;
   if (round) {
-    startQuiz("到期錯題", round.questions, (answers) => {
+    startQuiz("到期題目", round.questions, (answers) => {
       delete state.reviewSession;
       saveState();
       renderReview(summarize(answers));
@@ -198,11 +198,11 @@ function renderReview(result) {
   const due = dueItems();
   const next = Object.values(state.review ?? {}).map((item) => item.due).sort()[0];
   activity.innerHTML = `
-    <h2>${result ? "這輪複習完成了" : due.length ? "今天到期的錯題" : "今天沒有到期錯題"}</h2>
+    <h2>${result ? "這輪複習完成了" : due.length ? "今天到期的題目" : "今天沒有到期題目"}</h2>
     ${result ? resultMarkup(result, practiceLabels) : ""}
     <p class="muted review-note">${due.length
       ? `有 ${due.length} 個項目可複習，每輪最多 10 題。`
-      : next ? `下一次複習日期為 ${next}。` : "今日練習中答錯的項目會出現在這裡。"}</p>
+      : next ? `下一次複習日期為 ${next}。` : "完成今日練習後，這裡會顯示下一次的複習安排。"}</p>
     <div class="actions">
       ${due.length ? `<button class="button primary" type="button" id="start-review">開始複習</button>` : ""}
       <button class="button" type="button" id="review-home">回到今日練習</button>

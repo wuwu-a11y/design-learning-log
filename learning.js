@@ -96,13 +96,22 @@ function addDays(key, days) {
   return localDate(date);
 }
 
-function rememberMistake(answer) {
-  if (answer.isCorrect) return;
+function schedulePracticeReview(answer) {
   const key = answer.cardId ? `card:${answer.cardId}` : answer.id;
   state.review ??= {};
+  const prior = state.review[key];
+  if (answer.isCorrect) {
+    const previouslyStudied = answer.cardId && Object.values(state.days ?? {}).some(({ ids }) => ids?.includes(answer.cardId));
+    if (!answer.cardId || prior || previouslyStudied) return;
+    state.review[key] = {
+      key, cardId: answer.cardId, questionId: answer.id, type: "fill",
+      due: addDays(localDate(), 1), streak: 0, misses: 0,
+    };
+    return;
+  }
   state.review[key] = {
     key, cardId: answer.cardId, questionId: answer.id, type: answer.type,
-    due: localDate(), streak: 0, misses: (state.review[key]?.misses ?? 0) + 1,
+    due: localDate(), streak: 0, misses: (prior?.misses ?? 0) + 1,
   };
 }
 
