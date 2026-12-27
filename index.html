@@ -21,6 +21,7 @@
         <button type="button" data-view="today" aria-current="page">今日練習</button>
         <button type="button" data-view="review">到期複習</button>
         <button type="button" data-view="assessment">程度測驗</button>
+        <button type="button" data-view="progress">學習進度</button>
       </nav>
     </div>
   </header>
@@ -38,10 +39,16 @@
         <section class="panel goals">
           <p class="eyebrow">5-WEEK GOAL</p>
           <h2>五週學習目標</h2>
-          <dl class="goals-list">
-            <div><dt>英文單字</dt><dd>75 <small>個</small></dd></div>
-            <div><dt>常用片語</dt><dd>35 <small>個</small></dd></div>
-          </dl>
+          <div class="goals-list">
+            <div>
+              <div class="row"><span>熟記單字</span><span class="goal-number"><span id="words-mastered">0</span> <small>／75</small></span></div>
+              <progress id="words-goal" max="75" value="0" aria-label="熟記單字"></progress>
+            </div>
+            <div>
+              <div class="row"><span>熟記片語</span><span class="goal-number"><span id="phrases-mastered">0</span> <small>／35</small></span></div>
+              <progress id="phrases-goal" max="35" value="0" aria-label="熟記片語"></progress>
+            </div>
+          </div>
           <p class="muted goal-note">每週 5 次，每次 20 分鐘</p>
         </section>
       </aside>

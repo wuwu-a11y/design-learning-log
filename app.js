@@ -7,6 +7,7 @@ const views = {
   today: ["DAILY PRACTICE", "今日練習", "用一點睡前時間，練習在句子裡用對英文。"],
   review: ["SPACED REVIEW", "到期複習", "重做答錯的題目，隔天回想新學的單字與片語。"],
   assessment: ["PLACEMENT CHECK", "程度測驗", "用 30 題了解你目前的答題表現。"],
+  progress: ["LEARNING LOG", "學習進度", "追蹤每週完成的練習，朝五週目標前進。"],
 };
 const labels = { word: "單字", phrase: "片語" };
 const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -104,9 +105,11 @@ function showView(view, focus = true) {
     else button.removeAttribute("aria-current");
   }
   document.querySelector("#today-route").hidden = view !== "today";
+  renderGoals();
   if (view === "today") renderToday();
   if (view === "assessment") renderAssessment();
   if (view === "review") renderReview();
+  if (view === "progress") renderProgress();
   if (focus) pageTitle.focus();
 }
 
@@ -140,6 +143,8 @@ function renderToday() {
       focusActivity();
     }, { attempt, instant: true, onAnswer: (answer) => {
       schedulePracticeReview(answer);
+      recordRecall(answer);
+      renderGoals();
       updateReviewLink();
     }, onUpdate: () => saveDaily(plan) });
     return;
@@ -190,7 +195,11 @@ function renderReview(result) {
       focusActivity();
     }, {
       attempt: round.attempt, instant: true,
-      onAnswer: (answer) => scheduleReview(round, answer), onUpdate: saveState,
+      onAnswer: (answer) => {
+        scheduleReview(round, answer);
+        recordRecall(answer);
+        renderGoals();
+      }, onUpdate: saveState,
     });
     return;
   }
@@ -215,6 +224,43 @@ function renderReview(result) {
     renderReview();
   });
   activity.querySelector("#review-home").addEventListener("click", () => showView("today"));
+}
+
+function renderGoals() {
+  const { word, phrase } = masteredTotals();
+  document.querySelector("#words-mastered").textContent = word;
+  document.querySelector("#phrases-mastered").textContent = phrase;
+  document.querySelector("#words-goal").value = word;
+  document.querySelector("#phrases-goal").value = phrase;
+}
+
+function renderProgress() {
+  const today = localDate();
+  const firstDay = weekStart(today);
+  const week = Array.from({ length: 7 }, (_, index) => addDays(firstDay, index));
+  const days = state.days ?? {};
+  const weeklyCount = week.filter((day) => days[day]).length;
+  const recent = Object.keys(days).sort().reverse().slice(0, 5);
+  activity.innerHTML = `
+    <h2>本週練習</h2>
+    <p class="score">${weeklyCount} / 5 <small>天完成</small></p>
+    <ul class="week-list" aria-label="本週每日紀錄">
+      ${week.map((date) => {
+        const done = Boolean(days[date]);
+        return `<li${date === today ? ' aria-current="date"' : ""}${done ? ' class="day-done"' : ""}>
+          <span>${dateFromKey(date).toLocaleDateString("zh-TW", { weekday: "short" })}</span>
+          <time datetime="${date}">${date.slice(5).replace("-", "/")}</time>
+          <small>${done ? "已完成" : "尚未練習"}</small>
+        </li>`;
+      }).join("")}
+    </ul>
+    <h3 class="section-title">近期練習</h3>
+    ${recent.length ? `<dl class="result-list">
+      ${recent.map((date) => {
+        const { result } = days[date];
+        return `<div><dt><time datetime="${date}">${date}</time></dt><dd>${result?.total ? `${result.correct} / ${result.total} 題答對` : "已完成單字卡"}</dd></div>`;
+      }).join("")}</dl>` : '<p class="muted">做完一輪今日練習後，這裡會顯示答題結果。</p>'}
+    <p class="muted progress-note">最近一次答錯後，在兩個不同日期答對同一詞彙，就會計入熟記。紀錄儲存在此瀏覽器。</p>`;
 }
 
 function renderAssessment() {

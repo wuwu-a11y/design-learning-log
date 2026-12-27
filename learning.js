@@ -140,3 +140,29 @@ function scheduleReview(round, answer) {
   if (item.streak >= 3) delete state.review[item.key];
   else item.due = addDays(date, item.streak === 1 ? 3 : 7);
 }
+
+function weekStart(key = localDate()) {
+  const weekday = dateFromKey(key).getDay();
+  return addDays(key, -((weekday + 6) % 7));
+}
+
+function recordRecall(answer, date = localDate()) {
+  if (!answer.cardId) return;
+  state.recall ??= {};
+  if (!answer.isCorrect) {
+    delete state.recall[answer.cardId];
+    return;
+  }
+  const prior = state.recall[answer.cardId];
+  if (prior?.last >= date) return;
+  state.recall[answer.cardId] = { days: Math.min(2, (prior?.days ?? 0) + 1), last: date };
+}
+
+function masteredTotals() {
+  const totals = { word: 0, phrase: 0 };
+  for (const [id, recall] of Object.entries(state.recall ?? {})) {
+    const card = cardsById.get(id);
+    if (card && recall.days >= 2) totals[card.kind] += 1;
+  }
+  return totals;
+}
