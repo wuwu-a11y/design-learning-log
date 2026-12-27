@@ -8,13 +8,13 @@ const views = {
   assessment: ["PLACEMENT CHECK", "程度測驗", "用 30 題了解你目前的答題表現。"],
 };
 const labels = { word: "單字", phrase: "片語" };
-const sampleCards = [vocabulary[0], vocabulary[75], vocabulary[1], vocabulary[76], vocabulary[2]];
 const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-let cardIndex = 0;
 let cardRevealed = false;
 let quiz;
 
-function renderCards(cards, focus = false) {
+function renderCards(plan, focus = false) {
+  const cards = plan.ids.map((id) => cardsById.get(id));
+  const { cardIndex } = plan;
   const card = cards[cardIndex];
   activity.innerHTML = `
     <div class="row activity-header">
@@ -40,6 +40,7 @@ function renderCards(cards, focus = false) {
       <button class="button primary" type="button" id="reveal" aria-controls="card-answer" aria-expanded="${cardRevealed}">${cardRevealed ? "收起解答" : "翻開單字卡"}</button>
       <button class="button" type="button" id="previous"${cardIndex === 0 ? " disabled" : ""}>上一張</button>
       <button class="button" type="button" id="next"${cardIndex === cards.length - 1 ? " disabled" : ""}>下一張</button>
+      <button class="button" type="button" id="complete-cards"${plan.viewed.length === cards.length ? "" : " disabled"}>完成單字卡</button>
     </div>`;
 
   activity.querySelector("#reveal").addEventListener("click", (event) => {
@@ -48,18 +49,30 @@ function renderCards(cards, focus = false) {
     activity.querySelector("#card-answer").hidden = !cardRevealed;
     event.currentTarget.setAttribute("aria-expanded", cardRevealed);
     event.currentTarget.textContent = cardRevealed ? "收起解答" : "翻開單字卡";
+    if (cardRevealed && !plan.viewed.includes(card.id)) {
+      plan.viewed.push(card.id);
+      saveDaily(plan);
+      activity.querySelector("#complete-cards").disabled = plan.viewed.length < cards.length;
+    }
   });
   activity.querySelector("#previous").addEventListener("click", () => moveCard(-1));
   activity.querySelector("#next").addEventListener("click", () => moveCard(1));
   activity.querySelector("#speak-term").addEventListener("click", () => speak(card.term));
   activity.querySelector("#speak-example").addEventListener("click", () => speak(card.example));
+  activity.querySelector("#complete-cards").addEventListener("click", () => {
+    if (canSpeak) window.speechSynthesis.cancel();
+    completeDailyStep(plan);
+    renderToday();
+    focusActivity();
+  });
   if (focus) activity.querySelector(".term").focus();
 
   function moveCard(change) {
     if (canSpeak) window.speechSynthesis.cancel();
-    cardIndex += change;
+    plan.cardIndex += change;
     cardRevealed = false;
-    renderCards(cards, true);
+    saveDaily(plan);
+    renderCards(plan, true);
   }
 }
 
@@ -89,9 +102,57 @@ function showView(view, focus = true) {
     if (button.dataset.view === view) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  if (view === "today") renderCards(sampleCards);
+  document.querySelector("#today-route").hidden = view !== "today";
+  if (view === "today") renderToday();
   if (view === "assessment") renderAssessment();
   if (focus) pageTitle.focus();
+}
+
+function renderToday() {
+  cardRevealed = false;
+  const plan = todayPlan();
+  const route = document.querySelector("#today-route");
+  const currentStep = dailySteps.findIndex(({ id }) => id === plan.phase);
+  route.innerHTML = `
+    <p class="eyebrow">TODAY'S PLAN</p>
+    <h2>練習順序</h2>
+    <ol class="route-list">
+      ${dailySteps.map(({ title }, index) => {
+        const done = plan.phase === "done" || index < currentStep;
+        const current = index === currentStep;
+        return `<li${current ? ' aria-current="step"' : ""}><span>${title}</span><span class="route-status">${done ? "已完成" : current ? "進行中" : "待開始"}</span></li>`;
+      }).join("")}
+    </ol>`;
+
+  if (plan.phase === "cards") {
+    renderCards(plan);
+    return;
+  }
+  if (plan.phase === "done") {
+    activity.innerHTML = `
+      <div class="session-banner">
+        <p class="eyebrow">SESSION COMPLETE</p>
+        <h2>今天的練習完成了</h2>
+        <p>已練習 ${plan.ids.length} 張單字卡。</p>
+      </div>`;
+    return;
+  }
+  const words = plan.ids.filter((id) => cardsById.get(id).kind === "word").length;
+  activity.innerHTML = `
+    <div class="session-banner">
+      <p class="eyebrow">${state.assessment ? "依起始測驗安排" : "可直接開始"}</p>
+      <h2>今晚的學習清單</h2>
+      <p>${words} 個單字、${plan.ids.length - words} 個片語，從讀例句開始。</p>
+      <button class="button" type="button" id="start-daily">開始今日練習</button>
+    </div>
+    ${state.assessment ? "" : `<p class="muted assessment-note">第一次來？<button class="text-button" type="button" id="try-assessment">先做程度測驗</button>，讓每日內容從適合的難度開始。</p>`}`;
+  activity.querySelector("#start-daily").addEventListener("click", () => {
+    plan.phase = "cards";
+    saveDaily(plan);
+    renderToday();
+    focusActivity();
+  });
+  activity.querySelector("#try-assessment")?.addEventListener("click", () => showView("assessment"));
 }
 
 function renderAssessment() {

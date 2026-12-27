@@ -151,3 +151,24 @@ legend .eyebrow { margin-bottom: 6px; }
 .result-list { margin: 0; }
 .result-list > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
 .result-list dd { margin: 0; white-space: nowrap; }
+
+.session-banner {
+  padding: clamp(22px, 5vw, 38px);
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 105% -20%, #387357, transparent 60%), var(--forest);
+  color: #fffcf0;
+}
+.session-banner .eyebrow { color: #c3dfc1; }
+.session-banner h2 { margin: 0 0 8px; font-size: clamp(1.65rem, 5vw, 2.3rem); }
+.session-banner p:not(.eyebrow) { color: #dbeadd; }
+.session-banner p:last-child { margin-bottom: 0; }
+.session-banner .button { border-color: var(--forest-light); background: var(--forest-light); color: var(--ink); }
+.session-banner .button:hover { background: #eaf6e6; }
+.session-banner :focus-visible { outline-color: var(--forest-light); }
+.assessment-note { margin: 14px 0 0; }
+.text-button { color: var(--forest); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .18em; font-weight: 700; }
+.route-list { display: grid; gap: 4px; list-style: none; margin: 12px 0 0; padding: 0; }
+.route-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; }
+.route-list li + li { border-top: 1px solid var(--line); }
+.route-list li[aria-current] { font-weight: 700; }
+.route-status { color: var(--muted); font-size: .875rem; white-space: nowrap; }

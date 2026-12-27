@@ -10,6 +10,7 @@
   <script src="vocabulary.js" defer></script>
   <script src="questions.js" defer></script>
   <script src="storage.js" defer></script>
+  <script src="learning.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -31,7 +32,8 @@
     </section>
     <div class="workspace">
       <section id="activity" class="panel activity" aria-label="練習內容"></section>
-      <aside id="sidebar" class="sidebar" aria-label="學習目標">
+      <aside id="sidebar" class="sidebar" aria-label="學習安排">
+        <section id="today-route" class="panel" hidden></section>
         <section class="panel goals">
           <p class="eyebrow">5-WEEK GOAL</p>
           <h2>五週學習目標</h2>
