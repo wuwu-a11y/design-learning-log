@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f3">
+  <title>睡前英文｜每日練習</title>
+  <meta name="description" content="每晚用單字卡和例句練習英文。">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vocabulary.js" defer></script>
+  <script src="questions.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="learning.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">Aa</span>睡前英文</a>
+      <nav id="navigation" aria-label="主選單">
+        <button type="button" data-view="today" aria-current="page">今日練習</button>
+        <button type="button" data-view="review">到期複習</button>
+        <button type="button" data-view="assessment">程度測驗</button>
+        <button type="button" data-view="progress">學習進度</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="intro" aria-labelledby="page-title">
+      <span class="eyebrow" id="page-kicker">DAILY PRACTICE</span>
+      <h1 id="page-title" tabindex="-1">今日練習</h1>
+      <p id="page-description">用一點睡前時間，練習在句子裡用對英文。</p>
+    </section>
+    <div class="workspace">
+      <section id="activity" class="panel activity" aria-label="練習內容"></section>
+      <aside id="sidebar" class="sidebar" aria-label="學習安排">
+        <section id="today-route" class="panel" hidden></section>
+        <section id="weekly-check" class="panel" hidden></section>
+        <section class="panel goals">
+          <p class="eyebrow">5-WEEK GOAL</p>
+          <h2>五週學習目標</h2>
+          <div class="goals-list">
+            <div>
+              <div class="row"><span>熟記單字</span><span class="goal-number"><span id="words-mastered">0</span> <small>／75</small></span></div>
+              <progress id="words-goal" max="75" value="0" aria-label="熟記單字"></progress>
+            </div>
+            <div>
+              <div class="row"><span>熟記片語</span><span class="goal-number"><span id="phrases-mastered">0</span> <small>／35</small></span></div>
+              <progress id="phrases-goal" max="35" value="0" aria-label="熟記片語"></progress>
+            </div>
+          </div>
+          <p class="muted goal-note">每週 5 次，每次 20 分鐘</p>
+        </section>
+      </aside>
+    </div>
+    <p class="storage-note muted" id="storage-note" hidden></p>
+  </main>
+</body>
+</html>
