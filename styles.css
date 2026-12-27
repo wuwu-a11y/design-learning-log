@@ -76,6 +76,23 @@ nav button:hover, nav button[aria-current="page"] { background: #eaf0e4; color: 
 .card-answer .example { font-size: 1.16rem; }
 .card-answer .translation { color: #d1e2d4; }
 .card-answer p:last-child { margin-bottom: 0; }
+.listen {
+  align-self: flex-start;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 1px solid #ffffff57;
+  border-radius: 8px;
+  background: transparent;
+  color: #ecf7e9;
+  font-size: .875rem;
+}
+.listen:hover:not(:disabled) { background: #ffffff16; }
+.listen:focus-visible { outline-color: #d9efd3; }
+#speak-term { margin-top: 14px; }
+.example-row { justify-content: flex-start; margin-bottom: 4px; }
+.example-row p { margin: 0; }
+.speech-status { margin: 6px 0 0; color: #ecf7e9; font-size: .875rem; }
+.speech-status:empty { margin: 0; }
 .actions { margin-top: 18px; }
 .button {
   display: inline-flex;
