@@ -72,14 +72,14 @@ function translationQuestion(card) {
     type: "translation", format: "text", language: "zh-Hant", label: "中翻英",
     prompt: card.translation, answer: card.example,
     hint: "用下方字詞組成例句。可點選字詞，也可直接輸入。",
-    wordBank: normalizedAnswer(card.example).replace(/[,:;]/g, "").split(" ").sort(),
+    wordBank: normalizedAnswer(card.example).split(" ").sort(),
     explanation: `本題練習用 ${card.term}（${card.meaning}）表達這個意思。`,
   };
 }
 
 function normalizedAnswer(text) {
   return text.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'")
-    .trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
+    .replace(/[.,!?;:]/g, "").trim().replace(/\s+/g, " ");
 }
 
 function assessmentQuestions() {
