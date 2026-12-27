@@ -180,3 +180,5 @@ legend .eyebrow { margin-bottom: 6px; }
 .feedback.incorrect { background: #fff0e9; color: var(--error); }
 .feedback p { margin: 0; overflow-wrap: anywhere; }
 .feedback p + p { margin-top: 4px; }
+.word-bank { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.word-bank .button { min-height: 38px; padding: 4px 10px; font-size: .92rem; }

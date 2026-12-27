@@ -128,9 +128,9 @@ function renderToday() {
     renderCards(plan);
     return;
   }
-  if (plan.phase === "fill") {
-    const attempt = (plan.attempts ??= {}).fill ??= { answers: [], waiting: false };
-    startQuiz("句子填空", dailyQuestions(plan), () => {
+  if (plan.phase !== "ready" && plan.phase !== "done") {
+    const attempt = (plan.attempts ??= {})[plan.phase] ??= { answers: [], waiting: false };
+    startQuiz(dailySteps[currentStep].title, dailyQuestions(plan), () => {
       completeDailyStep(plan);
       renderToday();
       focusActivity();
@@ -217,7 +217,10 @@ function answerControls(question, waiting) {
   const disabled = waiting ? " disabled" : "";
   if (question.format === "text") {
     return `
-      <label class="answer-label" for="typed-answer">輸入缺少的英文</label>
+      ${question.wordBank && !waiting ? `<div class="word-bank" aria-label="提示字詞">
+        ${[...new Set(question.wordBank)].map((word) => `<button class="button" type="button" lang="en" data-word>${word}</button>`).join("")}
+      </div>` : ""}
+      <label class="answer-label" for="typed-answer">${question.wordBank ? "輸入英文句子" : "輸入缺少的英文"}</label>
       <input class="answer-input" id="typed-answer" name="answer" type="text" lang="en"
         required pattern=".*\\S.*" autocomplete="off" spellcheck="false" maxlength="240"${disabled}>`;
   }
@@ -244,7 +247,7 @@ function renderQuestion() {
       <fieldset>
         <legend tabindex="-1">
           <span class="eyebrow">${question.label || questionLabels[question.type]}</span>
-          <span class="prompt" lang="en">${question.prompt}</span>
+          <span class="prompt" lang="${question.language || "en"}">${question.prompt}</span>
         </legend>
         ${question.hint ? `<p class="muted question-hint">${question.hint}</p>` : ""}
         ${answerControls(question, waiting)}
@@ -268,6 +271,13 @@ function renderQuestion() {
     activity.querySelector(".feedback").focus();
   } else activity.querySelector("legend").focus();
 
+  activity.querySelector(".word-bank")?.addEventListener("click", (event) => {
+    const word = event.target.closest("[data-word]");
+    if (!word) return;
+    const field = activity.querySelector("#typed-answer");
+    const value = [field.value.trim(), word.textContent].filter(Boolean).join(" ");
+    if (value.length <= field.maxLength) field.value = value;
+  });
   activity.querySelector("form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!attempt.waiting) {

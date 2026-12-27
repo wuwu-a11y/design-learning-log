@@ -4,8 +4,9 @@ const cardsById = new Map(vocabulary.map((card) => [card.id, card]));
 const dailySteps = [
   { id: "cards", title: "單字卡" },
   { id: "fill", title: "句子填空" },
+  { id: "translation", title: "中翻英" },
 ];
-const practiceLabels = { ...questionLabels, fill: "句子填空" };
+const practiceLabels = { ...questionLabels, fill: "句子填空", translation: "中翻英" };
 
 function localDate(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -58,5 +59,9 @@ function completeDailyStep(plan) {
 }
 
 function dailyQuestions(plan) {
-  return plan.ids.map((id) => vocabularyQuestion(cardsById.get(id), "fill", "text"));
+  const cards = plan.ids.map((id) => cardsById.get(id));
+  if (plan.phase === "translation") {
+    return ["word", "phrase"].map((kind) => translationQuestion(cards.find((card) => card.kind === kind)));
+  }
+  return cards.map((card) => vocabularyQuestion(card, "fill", "text"));
 }
