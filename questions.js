@@ -44,24 +44,31 @@ function across(items, count) {
   ));
 }
 
-function vocabularyQuestion(card, type) {
+function vocabularyQuestion(card, type, format = "choices") {
   const isMeaning = type === "meaning";
+  const question = {
+    id: `${type}:${card.id}`, cardId: card.id, type, format, level: card.level,
+    answer: isMeaning ? card.meaning : card.term,
+    label: isMeaning ? questionLabels.meaning : `${card.kind === "phrase" ? "片語" : "單字"}填空`,
+    prompt: isMeaning ? card.term : card.example.replace(new RegExp(card.term, "i"), "____"),
+    hint: isMeaning ? "選出最符合這個單字的意思。" : card.translation,
+    explanation: `${card.term}（${card.meaning}） · ${card.example}`,
+  };
+  if (format === "text") return question;
   const alternatives = vocabulary.filter((item) => (
     item.kind === card.kind && item.level === card.level && item.id !== card.id
   ));
   const index = vocabulary.indexOf(card);
-  const answer = isMeaning ? card.meaning : card.term;
   const distractors = orderOptions(alternatives, index + 3)
     .map((item) => isMeaning ? item.meaning : item.term)
-    .filter((item) => item !== answer);
-  return {
-    id: `${type}:${card.id}`, cardId: card.id, type, answer, level: card.level,
-    label: isMeaning ? questionLabels.meaning : `${card.kind === "phrase" ? "片語" : "單字"}填空`,
-    prompt: isMeaning ? card.term : card.example.replace(new RegExp(card.term, "i"), "____"),
-    hint: isMeaning ? "選出最符合這個單字的意思。" : card.translation,
-    options: orderOptions([answer, ...[...new Set(distractors)].slice(0, 3)], index + 1),
-    explanation: `${card.term}（${card.meaning}） · ${card.example}`,
-  };
+    .filter((item) => item !== question.answer);
+  question.options = orderOptions([question.answer, ...[...new Set(distractors)].slice(0, 3)], index + 1);
+  return question;
+}
+
+function normalizedAnswer(text) {
+  return text.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'")
+    .trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
 }
 
 function assessmentQuestions() {

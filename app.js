@@ -128,13 +128,24 @@ function renderToday() {
     renderCards(plan);
     return;
   }
+  if (plan.phase === "fill") {
+    const attempt = (plan.attempts ??= {}).fill ??= { answers: [], waiting: false };
+    startQuiz("句子填空", dailyQuestions(plan), () => {
+      completeDailyStep(plan);
+      renderToday();
+      focusActivity();
+    }, { attempt, instant: true, onUpdate: () => saveDaily(plan) });
+    return;
+  }
   if (plan.phase === "done") {
+    const result = state.days?.[plan.date]?.result;
     activity.innerHTML = `
       <div class="session-banner">
         <p class="eyebrow">SESSION COMPLETE</p>
         <h2>今天的練習完成了</h2>
         <p>已練習 ${plan.ids.length} 張單字卡。</p>
-      </div>`;
+      </div>
+      ${result?.total ? resultMarkup(result, practiceLabels) : ""}`;
     return;
   }
   const words = plan.ids.filter((id) => cardsById.get(id).kind === "word").length;
@@ -193,18 +204,41 @@ function resultMarkup({ correct, total, byType }, names = questionLabels) {
     </dl>`;
 }
 
-function startQuiz(title, questions, onComplete) {
-  quiz = { title, questions, onComplete, answers: [] };
+function startQuiz(title, questions, onComplete, {
+  attempt = { answers: [], waiting: false },
+  instant = false,
+  onUpdate = () => {},
+} = {}) {
+  quiz = { title, questions, onComplete, attempt, instant, onUpdate };
   renderQuestion();
 }
 
+function answerControls(question, waiting) {
+  const disabled = waiting ? " disabled" : "";
+  if (question.format === "text") {
+    return `
+      <label class="answer-label" for="typed-answer">輸入缺少的英文</label>
+      <input class="answer-input" id="typed-answer" name="answer" type="text" lang="en"
+        required pattern=".*\\S.*" autocomplete="off" spellcheck="false" maxlength="240"${disabled}>`;
+  }
+  return `<div class="choices">${question.options.map((option, index) => `
+    <label class="choice">
+      <input name="answer" type="radio" value="${index}" required${disabled}>
+      <span lang="${question.type === "meaning" ? "zh-Hant" : "en"}">${option}</span>
+    </label>`).join("")}</div>`;
+}
+
 function renderQuestion() {
-  const { title, questions, answers } = quiz;
-  const question = questions[answers.length];
+  const { title, questions, attempt, instant, onUpdate, onComplete } = quiz;
+  const { answers, waiting } = attempt;
+  const index = answers.length - Number(waiting);
+  const question = questions[index];
+  const feedback = waiting ? answers[index] : undefined;
+  const finalQuestion = index + 1 === questions.length;
   activity.innerHTML = `
     <div class="row activity-header">
       <h2>${title}</h2>
-      <span class="counter">${answers.length + 1} / ${questions.length}</span>
+      <span class="counter">${index + 1} / ${questions.length}</span>
     </div>
     <form id="question-form">
       <fieldset>
@@ -213,25 +247,51 @@ function renderQuestion() {
           <span class="prompt" lang="en">${question.prompt}</span>
         </legend>
         ${question.hint ? `<p class="muted question-hint">${question.hint}</p>` : ""}
-        <div class="choices">${question.options.map((option, index) => `
-          <label class="choice">
-            <input name="answer" type="radio" value="${index}" required>
-            <span lang="${question.type === "meaning" ? "zh-Hant" : "en"}">${option}</span>
-          </label>`).join("")}</div>
+        ${answerControls(question, waiting)}
       </fieldset>
+      ${feedback ? `
+        <div class="feedback ${feedback.isCorrect ? "correct" : "incorrect"}" tabindex="-1">
+          <p><strong>${feedback.isCorrect ? "答對了" : "再記一次"}</strong>　正確答案　<span lang="${question.type === "meaning" ? "zh-Hant" : "en"}">${question.answer}</span></p>
+          <p>${question.explanation}</p>
+        </div>` : ""}
       <div class="actions">
-        <button class="button primary" type="submit">${answers.length + 1 === questions.length ? "交卷" : "下一題"}</button>
+        <button class="button primary" type="submit">${waiting || !instant ? (finalQuestion ? "交卷" : "下一題") : "確認答案"}</button>
       </div>
     </form>`;
-  activity.querySelector("legend").focus();
+  if (feedback) {
+    const field = activity.querySelector("#typed-answer");
+    if (field) field.value = feedback.entry;
+    else {
+      const selection = question.options.indexOf(feedback.entry);
+      activity.querySelector(`[name="answer"][value="${selection}"]`).checked = true;
+    }
+    activity.querySelector(".feedback").focus();
+  } else activity.querySelector("legend").focus();
+
   activity.querySelector("form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const selection = new FormData(event.currentTarget).get("answer");
-    if (selection === null) return;
-    const isCorrect = question.options[Number(selection)] === question.answer;
-    answers.push({ type: question.type, isCorrect });
-    if (answers.length === questions.length) quiz.onComplete(answers);
-    else renderQuestion();
+    if (!attempt.waiting) {
+      const selection = new FormData(event.currentTarget).get("answer");
+      if (selection === null) return;
+      const entry = question.format === "text" ? selection.trim() : question.options[Number(selection)];
+      if (!entry) return;
+      const isCorrect = question.format === "text"
+        ? normalizedAnswer(entry) === normalizedAnswer(question.answer)
+        : entry === question.answer;
+      answers.push({ id: question.id, cardId: question.cardId, level: question.level, type: question.type, entry, isCorrect });
+      if (instant) {
+        attempt.waiting = true;
+        onUpdate();
+        renderQuestion();
+        return;
+      }
+    }
+    attempt.waiting = false;
+    if (finalQuestion) onComplete(answers);
+    else {
+      onUpdate();
+      renderQuestion();
+    }
   });
 }
 

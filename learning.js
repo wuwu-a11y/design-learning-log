@@ -1,7 +1,11 @@
 "use strict";
 
 const cardsById = new Map(vocabulary.map((card) => [card.id, card]));
-const dailySteps = [{ id: "cards", title: "單字卡" }];
+const dailySteps = [
+  { id: "cards", title: "單字卡" },
+  { id: "fill", title: "句子填空" },
+];
+const practiceLabels = { ...questionLabels, fill: "句子填空" };
 
 function localDate(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -33,7 +37,7 @@ function todayPlan() {
   const level = practiceLevel();
   return {
     date, level, ids: selectDailyCards(level).map((card) => card.id),
-    phase: "ready", cardIndex: 0, viewed: [],
+    phase: "ready", cardIndex: 0, viewed: [], attempts: {},
   };
 }
 
@@ -47,7 +51,12 @@ function completeDailyStep(plan) {
   plan.phase = dailySteps[position + 1]?.id ?? "done";
   if (plan.phase === "done") {
     state.days ??= {};
-    state.days[plan.date] = { ids: plan.ids };
+    const answers = Object.values(plan.attempts ?? {}).flatMap((attempt) => attempt.answers);
+    state.days[plan.date] = { ids: plan.ids, result: summarize(answers) };
   }
   saveDaily(plan);
+}
+
+function dailyQuestions(plan) {
+  return plan.ids.map((id) => vocabularyQuestion(cardsById.get(id), "fill", "text"));
 }

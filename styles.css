@@ -172,3 +172,11 @@ legend .eyebrow { margin-bottom: 6px; }
 .route-list li + li { border-top: 1px solid var(--line); }
 .route-list li[aria-current] { font-weight: 700; }
 .route-status { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+
+.answer-label { display: block; margin: 16px 0 5px; font-weight: 700; }
+.answer-input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #aabbb0; border-radius: 10px; background: var(--surface); color: var(--ink); }
+.answer-input:disabled { opacity: 1; background: #f1f4ee; }
+.feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #e9f3e9; color: var(--success); }
+.feedback.incorrect { background: #fff0e9; color: var(--error); }
+.feedback p { margin: 0; overflow-wrap: anywhere; }
+.feedback p + p { margin-top: 4px; }
