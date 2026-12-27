@@ -214,3 +214,5 @@ legend .eyebrow { margin-bottom: 6px; }
 .week-list small { font-size: .78rem; }
 .section-title { margin: 22px 0 6px; font-size: 1.1rem; }
 .progress-note { margin: 16px 0 0; font-size: .9rem; }
+.weekly-note { margin: 0; }
+#start-weekly { margin-top: 12px; }

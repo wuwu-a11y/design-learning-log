@@ -105,6 +105,7 @@ function showView(view, focus = true) {
     else button.removeAttribute("aria-current");
   }
   document.querySelector("#today-route").hidden = view !== "today";
+  document.querySelector("#weekly-check").hidden = view !== "progress";
   renderGoals();
   if (view === "today") renderToday();
   if (view === "assessment") renderAssessment();
@@ -241,6 +242,26 @@ function renderProgress() {
   const days = state.days ?? {};
   const weeklyCount = week.filter((day) => days[day]).length;
   const recent = Object.keys(days).sort().reverse().slice(0, 5);
+  const tests = Object.entries(state.weekly ?? {}).sort(([left], [right]) => right.localeCompare(left)).slice(0, 5);
+  const round = state.weeklySession;
+  renderWeeklyCheck(firstDay, round);
+  if (round) {
+    startQuiz("每週測驗", round.questions, (answers) => {
+      const result = summarize(answers);
+      for (const answer of answers) {
+        if (!answer.isCorrect) schedulePracticeReview(answer);
+        if (answer.type === "fill") recordRecall(answer);
+      }
+      state.weekly ??= {};
+      state.weekly[round.week] = result;
+      delete state.weeklySession;
+      saveState();
+      renderGoals();
+      renderProgress();
+      activity.querySelector("#weekly-result").focus();
+    }, { attempt: round.attempt, onUpdate: saveState });
+    return;
+  }
   activity.innerHTML = `
     <h2>本週練習</h2>
     <p class="score">${weeklyCount} / 5 <small>天完成</small></p>
@@ -260,7 +281,34 @@ function renderProgress() {
         const { result } = days[date];
         return `<div><dt><time datetime="${date}">${date}</time></dt><dd>${result?.total ? `${result.correct} / ${result.total} 題答對` : "已完成單字卡"}</dd></div>`;
       }).join("")}</dl>` : '<p class="muted">做完一輪今日練習後，這裡會顯示答題結果。</p>'}
+    <h3 id="weekly-result" class="section-title" tabindex="-1">每週測驗紀錄</h3>
+    ${tests.length ? `
+      ${resultMarkup(tests[0][1])}
+      <p class="muted progress-note">最近一次測驗週　${tests[0][0]}</p>
+      ${tests.length > 1 ? `<dl class="result-list">
+        ${tests.slice(1).map(([week, result]) => `<div><dt><time datetime="${week}">${week}</time> 當週</dt><dd>${result.correct} / ${result.total}（${Math.round(100 * result.correct / result.total)}%）</dd></div>`).join("")}
+      </dl>` : ""}`
+      : '<p class="muted">每週測驗的成績會列在這裡。</p>'}
     <p class="muted progress-note">最近一次答錯後，在兩個不同日期答對同一詞彙，就會計入熟記。紀錄儲存在此瀏覽器。</p>`;
+}
+
+function renderWeeklyCheck(week, round) {
+  const panel = document.querySelector("#weekly-check");
+  const result = state.weekly?.[week];
+  const questions = result || round ? [] : weeklyQuestions(week);
+  panel.innerHTML = `
+    <p class="eyebrow">WEEKLY CHECK</p>
+    <h2>每週測驗</h2>
+    <p class="muted weekly-note">${round ? "測驗進行中，答完會顯示正確率。"
+      : result ? `本週已完成，答對 ${result.correct} / ${result.total} 題。`
+      : questions.length ? "從本週學過的詞彙出題，搭配基礎文法。"
+      : "完成本週第一輪每日練習後，即可開始測驗。"}</p>
+    ${questions.length ? '<button class="button primary" id="start-weekly" type="button">開始每週測驗</button>' : ""}`;
+  panel.querySelector("#start-weekly")?.addEventListener("click", () => {
+    state.weeklySession = { week, questions, attempt: { answers: [], waiting: false } };
+    saveState();
+    renderProgress();
+  });
 }
 
 function renderAssessment() {

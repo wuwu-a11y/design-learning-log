@@ -166,3 +166,19 @@ function masteredTotals() {
   }
   return totals;
 }
+
+function weeklyQuestions(start) {
+  const end = addDays(start, 7);
+  const days = Object.entries(state.days ?? {}).filter(([date]) => date >= start && date < end);
+  const ids = [...new Set(days.flatMap(([, day]) => day.ids))];
+  if (!ids.length) return [];
+  const words = ids.map((id) => cardsById.get(id)).filter((card) => card?.kind === "word");
+  const phrases = ids.map((id) => cardsById.get(id)).filter((card) => card?.kind === "phrase");
+  const rotation = Object.keys(state.weekly ?? {}).length;
+  const grammar = grammarQuestions.filter((question) => question.level === practiceLevel());
+  return [
+    ...across(orderOptions(words, rotation), 3).map((card) => vocabularyQuestion(card, "meaning")),
+    ...across(orderOptions(phrases, rotation), 3).map((card) => vocabularyQuestion(card, "fill", "text")),
+    ...orderOptions(grammar, rotation * 4).slice(0, 4),
+  ];
+}
