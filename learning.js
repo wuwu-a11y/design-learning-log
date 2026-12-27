@@ -16,7 +16,20 @@ function localDate(date = new Date()) {
 }
 
 function practiceLevel() {
-  return state.assessment?.level ?? 1;
+  const baseline = state.assessment?.level ?? 1;
+  const assessedAt = state.assessment?.completedAt;
+  if (state.assessment && !assessedAt) return baseline;
+  const [latest, prior] = Object.entries(state.days ?? {})
+    .filter(([, day]) => day.level && day.assessedAt === assessedAt && day.result?.total)
+    .sort(([left], [right]) => right.localeCompare(left))
+    .slice(0, 2)
+    .map(([, day]) => day);
+  if (!latest) return baseline;
+  if (latest.level !== prior?.level) return latest.level;
+  const rates = [latest, prior].map(({ result }) => result.correct / result.total);
+  if (rates.every((rate) => rate >= 0.85)) return Math.min(3, latest.level + 1);
+  if (rates.every((rate) => rate <= 0.6)) return Math.max(1, latest.level - 1);
+  return latest.level;
 }
 
 function selectDailyCards(level) {
@@ -39,7 +52,7 @@ function todayPlan() {
   const level = practiceLevel();
   const completedDays = Object.keys(state.days ?? {}).length;
   return {
-    date, level, ids: selectDailyCards(level).map((card) => card.id),
+    date, level, assessedAt: state.assessment?.completedAt, ids: selectDailyCards(level).map((card) => card.id),
     phase: "ready", cardIndex: 0, viewed: [], attempts: {}, grammarSeed: completedDays * 3,
   };
 }
@@ -55,7 +68,7 @@ function completeDailyStep(plan) {
   if (plan.phase === "done") {
     state.days ??= {};
     const answers = Object.values(plan.attempts ?? {}).flatMap((attempt) => attempt.answers);
-    state.days[plan.date] = { ids: plan.ids, result: summarize(answers) };
+    state.days[plan.date] = { ids: plan.ids, level: plan.level, assessedAt: plan.assessedAt, result: summarize(answers) };
   }
   saveDaily(plan);
 }

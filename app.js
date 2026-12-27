@@ -158,7 +158,7 @@ function renderToday() {
   const words = plan.ids.filter((id) => cardsById.get(id).kind === "word").length;
   activity.innerHTML = `
     <div class="session-banner">
-      <p class="eyebrow">${state.assessment ? "依起始測驗安排" : "可直接開始"}</p>
+      <p class="eyebrow">練習難度 · ${levelLabels[plan.level]}</p>
       <h2>今晚的學習清單</h2>
       <p>${words} 個單字、${plan.ids.length - words} 個片語，從讀例句開始。</p>
       <button class="button" type="button" id="start-daily">開始今日練習</button>
@@ -232,6 +232,7 @@ function renderAssessment() {
     startQuiz("起始程度測驗", assessmentQuestions(), (answers) => {
       const result = summarize(answers);
       result.level = result.correct >= 24 ? 3 : result.correct >= 16 ? 2 : 1;
+      result.completedAt = Date.now();
       state.assessment = result;
       saveState();
       renderAssessment();
