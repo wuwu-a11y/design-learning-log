@@ -5,6 +5,7 @@ const navigation = document.querySelector("#navigation");
 const pageTitle = document.querySelector("#page-title");
 const views = {
   today: ["DAILY PRACTICE", "今日練習", "用一點睡前時間，練習在句子裡用對英文。"],
+  review: ["SPACED REVIEW", "錯題複習", "把答錯的內容隔幾天再練一次。"],
   assessment: ["PLACEMENT CHECK", "程度測驗", "用 30 題了解你目前的答題表現。"],
 };
 const labels = { word: "單字", phrase: "片語" };
@@ -105,6 +106,7 @@ function showView(view, focus = true) {
   document.querySelector("#today-route").hidden = view !== "today";
   if (view === "today") renderToday();
   if (view === "assessment") renderAssessment();
+  if (view === "review") renderReview();
   if (focus) pageTitle.focus();
 }
 
@@ -122,7 +124,9 @@ function renderToday() {
         const current = index === currentStep;
         return `<li${current ? ' aria-current="step"' : ""}><span>${title}</span><span class="route-status">${done ? "已完成" : current ? "進行中" : "待開始"}</span></li>`;
       }).join("")}
-    </ol>`;
+    </ol>
+    <div id="review-link"></div>`;
+  updateReviewLink();
 
   if (plan.phase === "cards") {
     renderCards(plan);
@@ -134,7 +138,10 @@ function renderToday() {
       completeDailyStep(plan);
       renderToday();
       focusActivity();
-    }, { attempt, instant: true, onUpdate: () => saveDaily(plan) });
+    }, { attempt, instant: true, onAnswer: (answer) => {
+      rememberMistake(answer);
+      updateReviewLink();
+    }, onUpdate: () => saveDaily(plan) });
     return;
   }
   if (plan.phase === "done") {
@@ -164,6 +171,50 @@ function renderToday() {
     focusActivity();
   });
   activity.querySelector("#try-assessment")?.addEventListener("click", () => showView("assessment"));
+}
+
+function updateReviewLink() {
+  const container = document.querySelector("#review-link");
+  const due = dueItems().length;
+  container.innerHTML = due ? `<button class="button" type="button">複習 ${due} 個到期項目</button>` : "";
+  container.querySelector("button")?.addEventListener("click", () => showView("review"));
+}
+
+function renderReview(result) {
+  const round = state.reviewSession;
+  if (round) {
+    startQuiz("到期錯題", round.questions, (answers) => {
+      delete state.reviewSession;
+      saveState();
+      renderReview(summarize(answers));
+      focusActivity();
+    }, {
+      attempt: round.attempt, instant: true,
+      onAnswer: (answer) => scheduleReview(round, answer), onUpdate: saveState,
+    });
+    return;
+  }
+
+  const due = dueItems();
+  const next = Object.values(state.review ?? {}).map((item) => item.due).sort()[0];
+  activity.innerHTML = `
+    <h2>${result ? "這輪複習完成了" : due.length ? "今天到期的錯題" : "今天沒有到期錯題"}</h2>
+    ${result ? resultMarkup(result, practiceLabels) : ""}
+    <p class="muted review-note">${due.length
+      ? `有 ${due.length} 個項目可複習，每輪最多 10 題。`
+      : next ? `下一次複習日期為 ${next}。` : "今日練習中答錯的項目會出現在這裡。"}</p>
+    <div class="actions">
+      ${due.length ? `<button class="button primary" type="button" id="start-review">開始複習</button>` : ""}
+      <button class="button" type="button" id="review-home">回到今日練習</button>
+    </div>`;
+  activity.querySelector("#start-review")?.addEventListener("click", () => {
+    const batch = due.slice(0, 10);
+    state.reviewSession = { keys: batch.map((item) => item.key),
+      questions: batch.map(reviewQuestion), attempt: { answers: [], waiting: false } };
+    saveState();
+    renderReview();
+  });
+  activity.querySelector("#review-home").addEventListener("click", () => showView("today"));
 }
 
 function renderAssessment() {
@@ -207,9 +258,10 @@ function resultMarkup({ correct, total, byType }, names = questionLabels) {
 function startQuiz(title, questions, onComplete, {
   attempt = { answers: [], waiting: false },
   instant = false,
+  onAnswer = () => {},
   onUpdate = () => {},
 } = {}) {
-  quiz = { title, questions, onComplete, attempt, instant, onUpdate };
+  quiz = { title, questions, onComplete, attempt, instant, onAnswer, onUpdate };
   renderQuestion();
 }
 
@@ -232,7 +284,7 @@ function answerControls(question, waiting) {
 }
 
 function renderQuestion() {
-  const { title, questions, attempt, instant, onUpdate, onComplete } = quiz;
+  const { title, questions, attempt, instant, onAnswer, onUpdate, onComplete } = quiz;
   const { answers, waiting } = attempt;
   const index = answers.length - Number(waiting);
   const question = questions[index];
@@ -288,7 +340,9 @@ function renderQuestion() {
       const isCorrect = question.format === "text"
         ? normalizedAnswer(entry) === normalizedAnswer(question.answer)
         : entry === question.answer;
-      answers.push({ id: question.id, cardId: question.cardId, level: question.level, type: question.type, entry, isCorrect });
+      const answer = { id: question.id, cardId: question.cardId, level: question.level, type: question.type, entry, isCorrect };
+      answers.push(answer);
+      onAnswer(answer);
       if (instant) {
         attempt.waiting = true;
         onUpdate();

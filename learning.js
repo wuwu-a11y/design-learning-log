@@ -71,3 +71,50 @@ function dailyQuestions(plan) {
   }
   return cards.map((card) => vocabularyQuestion(card, "fill", "text"));
 }
+
+function dateFromKey(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function addDays(key, days) {
+  const date = dateFromKey(key);
+  date.setDate(date.getDate() + days);
+  return localDate(date);
+}
+
+function rememberMistake(answer) {
+  if (answer.isCorrect) return;
+  const key = answer.cardId ? `card:${answer.cardId}` : answer.id;
+  state.review ??= {};
+  state.review[key] = {
+    key, cardId: answer.cardId, questionId: answer.id, type: answer.type,
+    due: localDate(), streak: 0, misses: (state.review[key]?.misses ?? 0) + 1,
+  };
+}
+
+function reviewQuestion(item) {
+  if (!item.cardId) return grammarQuestions.find(({ id }) => id === item.questionId);
+  const card = cardsById.get(item.cardId);
+  return item.type === "translation" ? translationQuestion(card) : vocabularyQuestion(card, "fill", "text");
+}
+
+function dueItems(date = localDate()) {
+  return Object.values(state.review ?? {}).filter((item) => item.due <= date)
+    .sort((left, right) => left.due.localeCompare(right.due) || right.misses - left.misses);
+}
+
+function scheduleReview(round, answer) {
+  const item = state.review[round.keys[round.attempt.answers.length - 1]];
+  const date = localDate();
+  if (!item) return;
+  if (!answer.isCorrect) {
+    item.misses += 1;
+    item.streak = 0;
+    item.due = addDays(date, 1);
+    return;
+  }
+  item.streak += 1;
+  if (item.streak >= 3) delete state.review[item.key];
+  else item.due = addDays(date, item.streak === 1 ? 3 : 7);
+}

@@ -182,3 +182,4 @@ legend .eyebrow { margin-bottom: 6px; }
 .feedback p + p { margin-top: 4px; }
 .word-bank { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .word-bank .button { min-height: 38px; padding: 4px 10px; font-size: .92rem; }
+#review-link:not(:empty), .review-note { margin-top: 12px; }
